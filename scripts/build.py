@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Package the mod into dist/<id>-<version>.zip.
+"""Build every mod in mods/ into a zip the game can install.
 
-That zip is what the game accepts: drag it onto the game window, or use
-Mods -> Import mod -> "Choose a .zip or .lua file...".
+Each folder in mods/ is one mod package: metadata.json, main.lua, and
+optionally lib/, assets/ and icon.png. The zip for a mod has metadata.json at
+its root, which is what Eaglercraft expects when you drag it onto the game.
 
+    python3 scripts/build.py              # every mod
+    python3 scripts/build.py coords-hud   # just one
+    python3 scripts/build.py --list
+
+Folders whose name starts with _ or . are skipped (see mods/_template).
 Requires Python 3.8+, no third-party packages.
 """
 
@@ -14,17 +20,17 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MODS = ROOT / "mods"
 DIST = ROOT / "dist"
 
 ID_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$")
 MAX_FILES = 4096
 MAX_BYTES = 64 * 1024 * 1024
-
-# What belongs inside the package. Everything else (scripts, README, build
-# output) stays out of the zip.
-ROOT_FILES = ("metadata.json", "main.lua", "icon.png", "LICENSE")
-PACKAGE_DIRS = ("lib", "assets")
 HEADER_KEYS = ("name", "id", "version")
+
+
+class BuildError(Exception):
+    pass
 
 
 def fail(message):
@@ -32,25 +38,13 @@ def fail(message):
     raise SystemExit(1)
 
 
-def load_metadata():
-    path = ROOT / "metadata.json"
-    if not path.is_file():
-        fail("metadata.json is missing")
-    try:
-        meta = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
-        fail("metadata.json is not valid JSON: " + str(error))
-
-    for field in ("id", "name", "version"):
-        if not meta.get(field):
-            fail("metadata.json needs a " + field)
-
-    if not ID_RE.match(meta["id"]):
-        fail("id must be 1-64 characters of a-z, 0-9, - and _, starting and "
-             "ending with a letter or number: " + meta["id"])
-
-    meta.setdefault("main", "main.lua")
-    return meta
+def mod_dirs():
+    if not MODS.is_dir():
+        fail("no mods/ folder next to scripts/")
+    return sorted(
+        path for path in MODS.iterdir()
+        if path.is_dir() and not path.name.startswith(("_", "."))
+    )
 
 
 def read_header(path):
@@ -64,69 +58,130 @@ def read_header(path):
     return header
 
 
-def check_header(meta):
-    main = ROOT / meta["main"]
+def load_mod(mod_dir):
+    meta_path = mod_dir / "metadata.json"
+    if not meta_path.is_file():
+        raise BuildError(mod_dir.name + ": metadata.json is missing")
+
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise BuildError(mod_dir.name + ": metadata.json is not valid JSON: " + str(error))
+
+    for field in ("id", "name", "version"):
+        if not meta.get(field):
+            raise BuildError(mod_dir.name + ": metadata.json needs a " + field)
+
+    if not ID_RE.match(meta["id"]):
+        raise BuildError(mod_dir.name + ": id must be 1-64 characters of a-z, 0-9, "
+                         "- and _, starting and ending with a letter or number: "
+                         + meta["id"])
+
+    meta.setdefault("main", "main.lua")
+    main = mod_dir / meta["main"]
     if not main.is_file():
-        fail("main file is missing: " + meta["main"])
+        raise BuildError(mod_dir.name + ": main file is missing: " + meta["main"])
 
     header = read_header(main)
     for key in HEADER_KEYS:
         if header.get(key) and header[key] != str(meta.get(key)):
-            print("warning: " + meta["main"] + " says " + key + " = "
-                  + header[key] + ", metadata.json says " + str(meta.get(key)),
-                  file=sys.stderr)
+            print("warning: " + mod_dir.name + "/" + meta["main"] + " says "
+                  + key + " = " + header[key] + ", metadata.json says "
+                  + str(meta.get(key)), file=sys.stderr)
+
+    return meta
 
 
-def collect_files():
-    entries = []
-    for name in ROOT_FILES:
-        path = ROOT / name
-        if path.is_file():
-            entries.append(path)
-
-    for folder in PACKAGE_DIRS:
-        base = ROOT / folder
-        if not base.is_dir():
+def collect(mod_dir):
+    """Every file that belongs in the package, metadata.json first."""
+    files = []
+    for path in sorted(mod_dir.rglob("*")):
+        if not path.is_file():
             continue
-        for path in sorted(base.rglob("*")):
-            if not path.is_file():
-                continue
-            relative = path.relative_to(ROOT)
-            if any(part.startswith(".") for part in relative.parts):
-                continue
-            entries.append(path)
-
-    return entries
+        relative = path.relative_to(mod_dir)
+        if relative.name in ("README.md", "LICENSE.md"):
+            continue
+        if any(part.startswith(".") or part == "__pycache__" for part in relative.parts):
+            continue
+        files.append(path)
+    return files
 
 
-def build(meta):
-    files = collect_files()
+def build_mod(mod_dir, meta):
+    files = collect(mod_dir)
     if len(files) > MAX_FILES:
-        fail("a package can hold at most " + str(MAX_FILES) + " files")
+        raise BuildError(meta["id"] + ": a package can hold at most "
+                         + str(MAX_FILES) + " files")
 
     total = sum(path.stat().st_size for path in files)
     if total > MAX_BYTES:
-        fail("a package can hold at most 64 MB of files")
+        raise BuildError(meta["id"] + ": a package can hold at most 64 MB of files")
 
     DIST.mkdir(exist_ok=True)
     target = DIST / (meta["id"] + "-" + meta["version"] + ".zip")
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
-            archive.write(path, path.relative_to(ROOT).as_posix())
+            archive.write(path, path.relative_to(mod_dir).as_posix())
 
-    size_kb = target.stat().st_size / 1024
-    print("built " + str(target.relative_to(ROOT))
-          + "  (" + str(len(files)) + " files, " + str(round(size_kb, 1)) + " KB)")
+    size_kb = round(target.stat().st_size / 1024, 1)
+    print("  " + mod_dir.name.ljust(20) + " -> " + str(target.relative_to(ROOT))
+          + "  (" + str(len(files)) + " files, " + str(size_kb) + " KB)")
+    return target
 
 
-def main():
-    meta = load_metadata()
-    check_header(meta)
-    build(meta)
+def main(argv):
+    if "--list" in argv:
+        for mod_dir in mod_dirs():
+            try:
+                meta = load_mod(mod_dir)
+            except BuildError as error:
+                print("broken  " + str(error))
+                continue
+            print(meta["id"].ljust(20) + meta["version"].ljust(10) + meta["name"])
+        return 0
+
+    wanted = [arg for arg in argv if not arg.startswith("-")]
+    chosen = mod_dirs()
+    if wanted:
+        by_id = {}
+        for mod_dir in chosen:
+            try:
+                by_id[load_mod(mod_dir)["id"]] = mod_dir
+            except BuildError:
+                pass
+        missing = [mod_id for mod_id in wanted if mod_id not in by_id]
+        if missing:
+            fail("no mod with id " + ", ".join(missing) + " (try --list)")
+        chosen = [by_id[mod_id] for mod_id in wanted]
+
+    if not chosen:
+        fail("no mods found in mods/")
+
+    loaded = []
+    seen = {}
+    for mod_dir in chosen:
+        try:
+            meta = load_mod(mod_dir)
+        except BuildError as error:
+            fail(str(error))
+        if meta["id"] in seen:
+            fail("id " + meta["id"] + " is used by both " + seen[meta["id"]]
+                 + " and " + mod_dir.name)
+        seen[meta["id"]] = mod_dir.name
+        loaded.append((mod_dir, meta))
+
+    print("building " + str(len(loaded)) + " mod(s):")
+    for mod_dir, meta in loaded:
+        try:
+            build_mod(mod_dir, meta)
+        except BuildError as error:
+            fail(str(error))
+
     print("")
-    print("Install: drag the zip onto the Eaglercraft 26.3 window, or open")
+    print("Install: drag a zip onto the Eaglercraft 26.3 window, or open")
     print("Mods -> Import mod -> Choose a .zip or .lua file...")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
