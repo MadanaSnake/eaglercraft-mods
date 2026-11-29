@@ -38,7 +38,7 @@ All downloads are also on the [Releases](../../releases) page.
 git clone https://github.com/MadanaSnake/eaglercraft-mods.git
 cd eaglercraft-mods
 make build                 # every mod -> dist/<id>-<version>.zip
-make build MOD=coords-hud  # just one
+make build MOD=ccb_hud     # just one (uses the mod id)
 make list                  # ids, versions, names
 make clean
 ```
