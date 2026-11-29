@@ -1,22 +1,18 @@
-# Coords HUD
+# Center-Top Coords, Biome & Compass
 
-Coordinates, FPS, biome and facing in a corner of the screen. A small reference mod for
-the Zeus API, and the worked example for this repo.
-
-## What it does
-
-- Panel in any corner, 1x-3x scale (shrinks automatically to fit narrow screens)
-- Coordinates + facing always shown; FPS and biome behind toggles
-- `/coords` toggles, `/coords on|off` sets, `/coords last` prints your last sampled position
-- `N` toggles it, rebindable in the mod settings
-- Samples your position every 5 seconds and keeps it across reloads
+A compact, zero-allocation HUD for coordinates, biome and a scrolling compass, with drag-and-drop placement, a visual customizer and `/ccb` commands. Integrates with Mod Menu when it is installed.
 
 ## Install
 
-`make build MOD=coords-hud` → `dist/coords-hud-0.1.0.zip`, then drag it onto Eaglercraft
-26.3 (or **Mods → Import mod**).
+- **Release zip:** [ccb_hud-1.5.1.zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/ccb_hud-1.5.1.zip) - drag it onto Eaglercraft 26.3, or open **Mods -> Import mod**.
+- **Single file:** [main.lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/coords-hud/main.lua) - drag the `.lua` onto the game.
+- **Local build:** `make build MOD=ccb_hud`, then install `dist/ccb_hud-1.5.1.zip`.
 
-## Source map
+## Controls
 
-- `main.lua` — settings, HUD panel, command, keybind, timer
-- `lib/format.lua` — text helpers, loaded with `require("lib.format")`
+- Drag the HUD to move it, or use click-to-move.
+- `/ccb ui` opens the visual customizer.
+- `/ccb help` lists scale, position, compass, coordinate and biome toggles.
+- `/ccb reset` restores the defaults.
+
+Requires Eaglercraft 26.2 or 26.3.

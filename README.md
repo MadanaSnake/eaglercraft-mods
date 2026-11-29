@@ -1,24 +1,43 @@
 # Eaglercraft mods
 
 All of my [Eaglercraft](https://eaglercraft.com) mods in one repo, built on the **Zeus**
-mod API (game versions 26.2 / 26.3). Each mod is its own folder under `mods/` and builds
-into its own installable zip — the game installs one zip per mod, so a monorepo costs
-nothing at install time.
+mod API for game versions **26.2 / 26.3**. Each mod lives in its own folder under `mods/`
+and builds into its own installable zip, so you can download just the mods you want.
+
+## Download
+
+There are two ways to get a mod:
+
+- **With a link** - use the **zip** link in the table below. The link always points at the
+  newest release.
+- **Locally** - clone this repo and run `make build`; every zip is written to `dist/`.
+
+To install, drag a `.zip` or single `.lua` onto the Eaglercraft 26.3 window, or open
+**Mods -> Import mod -> Choose a .zip or .lua file...**. Mods are client-side: they change
+what you see and can add client commands, but other players and the server do not see them.
 
 ## Mods
 
-| Mod | What it does |
-| --- | --- |
-| [coords-hud](mods/coords-hud) | Coordinates, FPS, biome and facing in a corner panel, `/coords` command, keybind |
-| [_template](mods/_template) | Starting point for a new mod (not built) |
+| Mod | Version | Download | What it does |
+| --- | --- | --- | --- |
+| [Coords, Biome & Compass](mods/coords-hud) | 1.5.1 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/ccb_hud-1.5.1.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/coords-hud/main.lua) | Coordinates, biome and a scrolling compass HUD with drag-and-drop placement and `/ccb` commands |
+| [Durability Guard](mods/durability-guard) | 2.1.0 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/durability_guard-2.1.0.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/durability-guard/main.lua) | Armor and held-item durability warning HUD left of the hotbar |
+| [Target & Player Healthbar HUD](mods/healthbar-hud) | 1.1.5 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/healthbar_hud-1.1.5.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/healthbar-hud/main.lua) | Target and self healthbars with damage trails, popups and `/hb` commands |
+| [Mod Menu](mods/mod-menu) | 1.1.1 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/hud_manager-1.1.1.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/mod-menu/main.lua) | Central menu, import button and settings panel for compatible HUD mods |
+| [Smooth Zoom](mods/smooth-zoom) | 2.3.0 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/smooth_zoom-2.3.0.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/smooth-zoom/main.lua) | Hold C to zoom with smooth easing, presets and scroll adjustment |
+| [Waypoints](mods/waypoints) | 1.5.0 | [zip](https://github.com/MadanaSnake/eaglercraft-mods/releases/latest/download/waypoints-1.5.0.zip) - [lua](https://raw.githubusercontent.com/MadanaSnake/eaglercraft-mods/main/mods/waypoints/main.lua) | Point and area waypoints, folders, beams and a paged manager |
 
-Install: grab a zip from [Releases](../../releases) and drag it onto the game window, or
-open **Mods → Import mod → Choose a .zip or .lua file...**.
+**Mod Menu** is optional. The HUD mods work on their own, but install it if you want one
+place to open their settings.
 
-## Build
+All downloads are also on the [Releases](../../releases) page.
+
+## Build locally
 
 ```bash
-make build                 # every mod  -> dist/<id>-<version>.zip
+git clone https://github.com/MadanaSnake/eaglercraft-mods.git
+cd eaglercraft-mods
+make build                 # every mod -> dist/<id>-<version>.zip
 make build MOD=coords-hud  # just one
 make list                  # ids, versions, names
 make clean
@@ -26,7 +45,7 @@ make clean
 
 Only Python 3 is needed. Each zip has `metadata.json` at its root, which is what the game
 looks for ([packaging docs](https://eaglercraft.com/docs/modding/packaging)). The build
-checks every id, version, main file and the package limits, and refuses duplicate ids.
+checks every id, version, main file and package limit, and refuses duplicate ids.
 
 ## Add a mod
 
@@ -36,9 +55,9 @@ cp -r mods/_template mods/my-mod
 
 Then in `mods/my-mod/`:
 
-- `metadata.json` — pick a unique `id` (lowercase, `-`/`_`) and keep it forever: it is how
+- `metadata.json` - pick a unique `id` (lowercase, `-`/`_`) and keep it forever: it is how
   updates are recognised and how other mods find yours.
-- `main.lua` — your code; keep the `-- name:` / `-- id:` / `-- version:` header in sync,
+- `main.lua` - your code; keep the `-- name:` / `-- id:` / `-- version:` header in sync,
   since that is all a single-file `.lua` import reads.
 - Optional: `lib/` (`require("lib.helpers")`), `assets/`, `icon.png` (square, 64x64).
 
@@ -48,33 +67,26 @@ so the template never ends up in `dist/`.
 ## Layout
 
 ```
-mods/coords-hud/       one mod: metadata.json, main.lua, lib/, icon.png
-mods/_template/        copy this to start a mod
-scripts/build.py       packages every mod, validates metadata
-dist/                  build output (gitignored)
+mods/coords-hud/        Center-Top Coords, Biome & Compass
+mods/durability-guard/  Durability Guard
+mods/healthbar-hud/     Target & Player Healthbar HUD
+mods/mod-menu/          Mod Menu (hud_manager)
+mods/smooth-zoom/       Smooth Zoom
+mods/waypoints/         Waypoints
+mods/_template/         copy this to start a new mod
+scripts/build.py        packages every mod, validates metadata
+dist/                   build output (gitignored)
 ```
-
-## Develop
-
-Two loops:
-
-- **In game** — Mods → your mod → **Edit code** → **Save & reload**. Fast, but those edits
-  live in browser storage, not in this repo.
-- **In an editor** — change the Lua, `make build MOD=<id>`, drag the new zip onto the game.
-  Same `id`, so it replaces the installed copy and keeps settings and saved data.
-
-Errors go to **Mods → your mod → Log** with file and line; a broken function does not crash
-the game, and 30 errors in a minute stops the mod.
 
 ## Release
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 `.github/workflows/release.yml` builds every mod and attaches all zips to the GitHub
-release, so players can download just the mod they want.
+release, so the download links above always point at the complete current set.
 
 ## Notes
 

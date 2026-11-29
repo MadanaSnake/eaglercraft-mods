@@ -1,0 +1,17 @@
+{
+  "id": "durability_guard",
+  "name": "Durability Guard",
+  "version": "2.1.0",
+  "description": "Armor and held-item durability warning HUD, placed left of the hotbar, with drag-and-drop positioning and custom styles.",
+  "authors": [
+    "MadanaSnake"
+  ],
+  "main": "main.lua",
+  "api": 1,
+  "minecraft": [
+    "26.2",
+    "26.3"
+  ],
+  "permissions": [],
+  "license": "MIT"
+}

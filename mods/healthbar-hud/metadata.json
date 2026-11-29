@@ -1,0 +1,17 @@
+{
+  "id": "healthbar_hud",
+  "name": "Target & Player Healthbar HUD",
+  "version": "1.1.5",
+  "description": "Target and optional self healthbar with damage trail, HUD/float damage popups, /hb commands and HUD Manager integration.",
+  "authors": [
+    "MadanaSnake"
+  ],
+  "main": "main.lua",
+  "api": 1,
+  "minecraft": [
+    "26.2",
+    "26.3"
+  ],
+  "permissions": [],
+  "license": "MIT"
+}

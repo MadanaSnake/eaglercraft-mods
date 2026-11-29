@@ -1,13 +1,18 @@
 {
-  "id": "coords-hud",
-  "name": "Coords HUD",
-  "version": "0.1.0",
-  "description": "Coordinates, FPS, biome and facing in a corner panel, with settings, a /coords command and a keybind.",
-  "authors": ["Madana"],
+  "id": "ccb_hud",
+  "name": "Center-Top Coords, Biome & Compass",
+  "version": "1.5.1",
+  "description": "Coords, biome and a scrolling compass HUD with drag-and-drop positioning, /ccb commands and HUD Manager integration.",
+  "authors": [
+    "MadanaSnake"
+  ],
   "icon": "icon.png",
   "main": "main.lua",
   "api": 1,
-  "minecraft": ["26.2", "26.3"],
+  "minecraft": [
+    "26.2",
+    "26.3"
+  ],
   "permissions": [],
   "license": "MIT"
 }

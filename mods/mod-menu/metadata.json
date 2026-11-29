@@ -1,0 +1,17 @@
+{
+  "id": "hud_manager",
+  "name": "Mod Menu",
+  "version": "1.1.1",
+  "description": "Central menu for compatible Lua HUD mods: pause-menu button, M keybind and import support.",
+  "authors": [
+    "MadanaSnake"
+  ],
+  "main": "main.lua",
+  "api": 1,
+  "minecraft": [
+    "26.2",
+    "26.3"
+  ],
+  "permissions": [],
+  "license": "MIT"
+}

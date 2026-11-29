@@ -1,0 +1,17 @@
+{
+  "id": "smooth_zoom",
+  "name": "Smooth Zoom",
+  "version": "2.3.0",
+  "description": "Hold C to zoom, scroll to adjust, with smooth easing, presets and a zoom indicator.",
+  "authors": [
+    "MadanaSnake"
+  ],
+  "main": "main.lua",
+  "api": 1,
+  "minecraft": [
+    "26.2",
+    "26.3"
+  ],
+  "permissions": [],
+  "license": "MIT"
+}
